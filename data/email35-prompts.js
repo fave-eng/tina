@@ -30,3 +30,41 @@ window.OGE_EMAIL35_PROMPTS = [
  ['Oscar','Exams and motivation','My exams are getting closer, and I am making a revision plan.', ['Which study method works best for you?', 'How do you stay motivated when a subject is difficult?', 'What will you do after your exams and why?']],
  ['Mia','Plans for summer','The school year is nearly over, and I am excited about the coming holidays.', ['What would you like to do this summer?', 'Who would you like to spend more time with?', 'What new skill do you hope to learn and why?']]
 ].map((r,i)=>({week:i+1,friend:r[0],subject:r[1],intro:r[2],questions:r[3]}));
+
+// Дополнительный авторский контекст. Имена, темы и три вопроса сохраняют прежнюю привязку к работам.
+(() => {
+  const details=[
+    'Our timetable changed on Monday, so I am still getting used to the new lessons.',
+    'My cousin brought a camera and we spent the afternoon taking photos in the park.',
+    'We kept a diary for a week and then compared our ideas in class.',
+    'I can already introduce myself, but listening to people speak is much harder.',
+    'I liked the ending so much that I told my cousin about the story.',
+    'My friends are making posters and I have offered to help with the music.',
+    'The wooden houses in one of the pictures looked quite different from the buildings here.',
+    'I watched a practice session yesterday and the team seemed very friendly.',
+    'I made soup for the first time. My brother baked some bread to go with it.',
+    'Yesterday I took it for a short walk and it tried to chase every leaf.',
+    'The singer invited the audience to join in and everyone around me knew the words.',
+    'It reminds me about projects and lets me keep my notes in one place.',
+    'I have been comparing a few ideas with my classmates and would love to hear yours.',
+    'We discussed it at home last night, and everyone had a slightly different opinion.',
+    'Our teacher asked us to find out how people our age feel about this.',
+    'I am putting together a short piece for our class blog and I would love your perspective.',
+    'It made me wonder how things work where you live.',
+    'My best friend and I talked about it on the way home from school.',
+    'I want to tell my classmates about the experiences of someone from another country.',
+    'My older cousin gave me some interesting advice about it yesterday.',
+    'We have been collecting ideas for a school project and yours would really help.',
+    'I promised my friends I would ask what you think about it.',
+    'Yesterday we had a lively discussion about it in our English class.',
+    'Everyone had an idea to share and I thought of asking you too.',
+    'I am looking forward to seeing how these changes turn out.',
+    'I like hearing the stories people tell when our family gets together.',
+    'Last week I tried sketching a portrait and my friend tried painting a landscape.',
+    'A short break after a difficult exercise seems to help me concentrate.',
+    'My cousin may come to stay for a few days, so we are making plans together.'
+  ];
+  window.OGE_EMAIL35_PROMPTS.forEach((p,i)=>{
+    p.paragraphs=['Hi Kristina,',p.intro+' '+details[i],p.questions.join(' '),'Write back soon!','Best wishes,',p.friend];
+  });
+})();

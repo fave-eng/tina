@@ -1,0 +1,30 @@
+.lesson-room{background:#f5f4ee;color:#203a34;font:16px/1.55 system-ui,sans-serif;margin:0}
+.lesson-room *{box-sizing:border-box}
+.lesson-room main{max-width:1020px;margin:auto;padding:18px clamp(14px,3vw,40px) 70px}
+.room-head,.week-picker,.lesson-tabs,.exercise-nav,.word-tiles,.room-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.room-head{justify-content:space-between;border-bottom:1px solid #ced9cf;padding-bottom:14px}
+.room-brand{display:flex;align-items:center;gap:9px;text-decoration:none;color:inherit;font-weight:750}.room-brand img{width:30px}
+.room-head .site-views{margin:0}.week-picker{margin:18px 0 12px}.week-picker label{font-size:.9rem;font-weight:650}.week-picker select{max-width:100%;min-width:0}
+.lesson-room :is(button,select,input,textarea){font:inherit;color:inherit;border:1px solid #a3b5ac;border-radius:8px;padding:8px 12px;background:#fff}
+.lesson-room button,.lesson-room summary{cursor:pointer}.lesson-room button:hover,.lesson-tabs a:hover{background:#e7f0e9}
+.lesson-room :focus-visible,.flash-area :focus-visible{outline:3px solid #bd630a;outline-offset:3px}
+.lesson-tabs a,.room-actions a{display:inline-block;border:1px solid #839c90;color:#164b3e;text-decoration:none;border-radius:8px;padding:8px 14px;font-weight:650}
+.lesson-tabs a[aria-current],.exercise-nav [aria-current],.lesson-room .room-primary{background:#205744;color:white}
+.lesson-hero{background:#e3efe5;border-radius:18px;margin:16px 0;padding:clamp(18px,4vw,38px);border-left:6px solid #42765c}
+.lesson-hero p{margin:0;color:#365b48}.lesson-hero h1{font:600 clamp(30px,5vw,51px)/1.13 Georgia,serif;color:#183d30;max-width:24em;margin:8px 0 10px}
+.exercise-nav{gap:6px;margin:14px 0}.exercise-nav button{font-size:.84rem;min-height:38px}
+.lesson-sheet,.flash-area{border:1px solid #d5ddd2;border-radius:16px;background:#fff;padding:clamp(16px,4vw,32px);margin-top:14px}
+.lesson-sheet h2,.flash-area h2{margin:0 0 10px;font:650 clamp(23px,4vw,30px)/1.22 Georgia,serif}
+.lesson-room h3{margin:20px 0 5px}.lesson-room p{margin:8px 0 14px}
+.lesson-room blockquote,.exam-aside{padding:14px 18px;background:#f2f5f1;border-left:3px solid #669777;margin:12px 0}
+.exam-aside{background:#fff6dd;border-color:#c29040}.lesson-room a{color:#18533d}.lesson-tabs a[aria-current]{color:white}
+.lesson-room fieldset{min-width:0;padding:14px;margin:12px 0;border:1px solid #d4ded6;border-radius:10px}
+.lesson-room legend,.lesson-room summary{font-weight:650}.lesson-room label{display:block}
+.lesson-room select,.lesson-room input,.lesson-room textarea{max-width:100%}.lesson-room textarea{width:100%;min-height:86px}
+.lesson-room .response,.flash-answer{display:block;margin:9px 0 0;font-weight:600}.response.good{color:#19663e}.response.retry{color:#994c16}
+.lesson-room audio{width:min(100%,430px);display:block;margin:10px 0}.lesson-room details{padding:10px 0}.room-actions{margin-top:17px;justify-content:space-between}
+.lesson-room .word-tiles button{min-height:42px}.lesson-room .tiles-output{padding:12px;background:#f4f5f0;border-radius:8px;min-height:46px}
+.deck-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:8px}.deck-grid div{padding:12px;border-radius:8px;background:#f1f6ef}.deck-grid em{display:block;color:#435948;font-size:.92em}
+.flash-area .flash-face{display:block;width:100%;background:#edf4ee;color:#183d30;border:1px solid #c3d6c7;border-radius:12px;padding:24px;font-size:1.25rem;cursor:pointer}
+.flash-area .flash-face small{display:block;font:400 .85rem system-ui;margin-top:10px}.flash-area button{margin:3px}.lesson-room .time-note{color:#516759;font-size:.9rem}.lesson-room [hidden]{display:none}
+@media(max-width:550px){.room-head{gap:12px}.room-head .site-views,.week-picker select{width:100%}.site-views a{flex:1}.lesson-tabs a{flex:1;text-align:center}.room-head .room-brand{font-size:15px}.lesson-room main{padding-top:12px}}
