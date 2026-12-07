@@ -34,6 +34,7 @@ return `<section class="diary-page"><div class="row wrap justify-between"><div><
 ${banner()}</article>
 <article class="card"><h2>Проверка английского</h2><p>После отправки записи сайт автоматически проверит английский: предложит исправления и объяснит ошибки на русском. При необходимости проверку можно повторить.</p><div class="row wrap" style="margin:16px 0"><button class="btn btn-primary" data-diary="review" ${!done||buttonsDisabled()?'disabled':''}>${revising?'Проверяем…':'Проверить английский'}</button></div><div id="journal-review-box">${reviewHtml(current())}</div><div class="notice" style="margin-top:14px">Для автоматического разбора используется внешний языковой AI-сервис. Текст отправляется ему после отправки записи на проверку. Не записывай сюда адреса, пароли или другие конфиденциальные данные.</div></article></div>
 <article class="card" style="margin-top:18px"><div class="section-head"><h2>История записей</h2><span class="pill gray">${entries.filter(e=>e.submitted_at).length} записей</span></div><div class="diary-history">${entries.filter(x=>x.submitted_at).slice(0,30).map(x=>`<details class="diary-history-item"><summary>${escape(x.entry_date)} · ${x.sentence_count} предложения(й) ${x.ai_feedback?.checkedBody===x.body?'· Проверено':'· Ожидает проверки'}</summary><div class="diary-history-text">${escape(x.body)}</div>${reviewHtml(x)}</details>`).join('')||'<p class="small text-muted">Здесь появятся записи по дням после первой отправки.</p>'}</div></article>
+<article class="card" style="margin-top:18px"><h2>Резервная копия дневника</h2>${window.OGE_PRIVATE_ARCHIVES.archiveView('diary')}<p>Сохрани дневник отдельно от общего прогресса. При входе в аккаунт копия включает записи из облака и локальные черновики; без входа — черновики и восстановленные версии этого браузера. Файл содержит личный текст, храни его в надёжном месте.</p><div class="row wrap"><button type="button" class="btn btn-outline" data-diary-backup="export">Скачать копию дневника</button><label class="btn btn-outline">Восстановить дневник<input type="file" id="journal-backup-file" accept="application/json,.json" hidden></label></div><p class="small text-muted">Восстановление объединяет черновики по дате изменения. Записи и разборы из файла появятся в разделе «Восстановленные версии» на этом устройстве.</p><p class="small" id="journal-backup-status" role="status"></p></article>
 <article class="card" style="margin-top:18px"><h2>Telegram · напоминание на 21:00</h2><p>Ежедневное напоминание отправляется сервером в вашу тему Telegram, даже когда сайт закрыт. Текст дневника в Telegram не передаётся.</p><p class="small text-muted">До настройки секретов и расписания отправка не активна. Проверь доставку пробным сообщением.</p><button class="btn btn-outline" type="button" data-diary="test-telegram" ${buttonsDisabled()?'disabled':''}>${testSending?'Проверяем…':'Отправить тестовое уведомление'}</button><p class="small text-muted" id="diary-telegram-status">Тест должен вернуть ID отправленного Telegram-сообщения; затем проверь, что оно появилось в нужной теме.</p></article></section>`;
 }
 async function refresh(){
@@ -43,7 +44,7 @@ async function refresh(){
   const result=await cloud().journalList();entries=result;loaded=true;error='';
   const d=day(),r=current();if(r){const lc=local[d];if(!lc||Date.parse(lc.updatedAt||0)<Date.parse(r.updated_at||0))saveLocal(r.body)}
  }catch(e){error='Не удалось загрузить историю: '+e.message}
- finally{loading=false;if(location.hash.startsWith('#/дневник')&&document.activeElement?.id!=='journal-text')redraw()}
+ finally{loading=false;if(document.querySelector('#diary-inner')!==null&&document.activeElement?.id!=='journal-text')redraw()}
 }
 function redraw(){const root=document.querySelector('#diary-inner');if(root)root.innerHTML=page()}
 function mount(){
@@ -97,6 +98,38 @@ document.addEventListener('click',async e=>{
    catch(ex){error='Тест Telegram не прошёл: '+ex.message;success=''}finally{testSending=false;redraw()}
  }
 });
-window.addEventListener('oge-cloud-status',()=>{if(location.hash.startsWith('#/дневник')&&document.activeElement?.id!=='journal-text'){if(connected()&&!loaded)refresh()}});
+document.addEventListener('click',async e=>{
+ const button=e.target.closest('[data-diary-backup="export"]');if(!button)return;e.preventDefault();
+ const status=document.getElementById('journal-backup-status');button.disabled=true;
+ try{
+  const cloudRows=connected()?await cloud().journalExportAll():null;
+  const payload={format:'kristina-oge-journal-backup',version:1,studentId:window.OGE_CONFIG.student.id,exportedAt:new Date().toISOString(),localDrafts:local,cloudEntries:cloudRows,archivedEntries:window.OGE_PRIVATE_ARCHIVES.read('diary')};
+  const url=URL.createObjectURL(new Blob([JSON.stringify(payload,null,2)],{type:'application/json'}));
+  const a=document.createElement('a');a.href=url;a.download='kristina-diary-backup.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),10000);
+  if(status)status.textContent=cloudRows?'Скачана копия облачных записей и локальных черновиков.':'Скачаны только локальные черновики: облако не подключено.';
+ }catch(ex){if(status)status.textContent='Копия не создана: '+ex.message}finally{button.disabled=false}
+});
+document.addEventListener('change',async e=>{
+ if(e.target.id!=='journal-backup-file')return;const file=e.target.files?.[0],status=document.getElementById('journal-backup-status');
+ try{
+  if(!file)return;if(file.size>32*1024*1024)throw Error('Файл слишком большой');
+  const data=JSON.parse(await file.text());
+  if(data.format!=='kristina-oge-journal-backup'||data.version!==1||data.studentId!==window.OGE_CONFIG.student.id||!data.localDrafts||typeof data.localDrafts!=='object'||Array.isArray(data.localDrafts))throw Error('Неверный формат копии дневника');
+  const next={...local};let added=0;
+  for(const [date,entry] of Object.entries(data.localDrafts)){
+   if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||!entry||typeof entry.text!=='string'||typeof entry.updatedAt!=='string'||!Number.isFinite(Date.parse(entry.updatedAt)))throw Error('В копии есть некорректный черновик');
+   if(!next[date]||Date.parse(entry.updatedAt)>Date.parse(next[date].updatedAt||0)){next[date]={text:entry.text,updatedAt:entry.updatedAt};added++}
+  }
+  const archive=[...(data.cloudEntries??[]),...(data.archivedEntries??[])];
+  for(const row of archive){
+    if(!row||!/^\d{4}-\d{2}-\d{2}$/.test(row.entry_date)||typeof row.body!=='string')throw Error('Некорректная запись облачной истории');
+  }
+  if(archive.length)window.OGE_PRIVATE_ARCHIVES.put('diary',archive);
+  localStorage.setItem(KEY,JSON.stringify(next));local=next;
+  redraw();const result=document.getElementById('journal-backup-status');if(result)result.textContent='Черновики объединены: обновлено '+added+'. Восстановлено архивных записей: '+archive.length+'.';
+  const field=document.getElementById('journal-text');if(field&&document.activeElement!==field)field.value=todaysText();
+ }catch(ex){if(status)status.textContent='Не удалось восстановить копию: '+ex.message}finally{e.target.value=''}
+});
+window.addEventListener('oge-cloud-status',()=>{if(document.querySelector('#diary-inner')!==null&&document.activeElement?.id!=='journal-text'){if(connected()&&!loaded)refresh()}});
 window.OGE_DIARY={page:()=>'<div id="diary-inner"></div>',mount,sentenceCount:sentences};
 })();

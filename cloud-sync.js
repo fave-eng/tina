@@ -59,24 +59,38 @@ async function sync(){
   if(busy){pending=true;return}
   busy=true;pending=false;emit();
   try{
-    // Получаем свежие данные перед записью, чтобы совместить изменения устройств.
-    const {data:remote,error:readError}=await client.from('oge_student_state').select('snapshot').eq('user_id',user.id).maybeSingle();
-    if(readError)throw readError;
-    const localBefore=bridge().read();
-    // Preserve the original browser snapshot once before first cloud reconciliation.
-    // This is a second safety copy, not a replacement for exporting JSON.
+    const owner=user.id;
     const backupKey='kristina-oge-2027-before-cloud-v6';
-    try{
-      if(!localStorage.getItem(backupKey)){
-        const raw=localStorage.getItem(window.OGE_CONFIG.storageKey);
-        if(raw)localStorage.setItem(backupKey,raw);
-      }
-    }catch(_e){/* localStorage may be blocked; the explicit JSON export remains essential */}
-    const merged=bridge().merge(localBefore,remote?.snapshot||null);
-    bridge().apply(merged); // при вводе текста поле не перерисовывается
-    const uploadSnapshot=bridge().read();
-    const {error:writeError}=await client.from('oge_student_state').upsert({user_id:user.id,snapshot:uploadSnapshot,updated_at:new Date().toISOString()},{onConflict:'user_id'});
-    if(writeError)throw writeError;
+    if(!localStorage.getItem(backupKey)){
+      const raw=localStorage.getItem(window.OGE_CONFIG.storageKey);
+      if(raw)localStorage.setItem(backupKey,raw);
+    }
+    let merged=null;
+    for(let attempt=0;attempt<4;attempt++){
+      const {data:remote,error:readError}=await client.from('oge_student_state')
+        .select('snapshot,updated_at').eq('user_id',owner).maybeSingle();
+      if(readError)throw readError;
+      if(user?.id!==owner)throw Error('Аккаунт изменился во время сохранения');
+      const local=bridge().read(), studentId=window.OGE_CONFIG.student.id;
+      if(local.studentId!==studentId||local.version!==1||!bridge().canSync())
+        throw Error('Локальные данные требуют проверки совместимости');
+      if(remote&&(remote.snapshot?.studentId!==studentId||remote.snapshot?.version!==1))
+        throw Error('Облачная копия другой версии или другого ученика сохранена без изменений');
+      const snapshot=bridge().merge(local,remote?.snapshot);
+      const stamp=new Date(Math.max(Date.now(),(Date.parse(remote?.updated_at)||0)+1)).toISOString();
+      const table=client.from('oge_student_state');
+      const query=remote?table.update({snapshot,updated_at:stamp}).eq('user_id',owner).eq('updated_at',remote.updated_at)
+        :table.insert({user_id:owner,snapshot,updated_at:stamp});
+      const write=await query.select('updated_at').maybeSingle();
+      if(!remote&&write.error?.code==='23505')continue;
+      if(write.error)throw write.error;
+      if(!write.data)continue;
+      if(user?.id!==owner)throw Error('Аккаунт изменился во время сохранения');
+      merged=snapshot;
+      bridge().apply(bridge().merge(bridge().read(),snapshot));
+      break;
+    }
+    if(!merged)throw Error('Другое устройство одновременно обновило данные. Повтори синхронизацию.');
     const events=bridge().read().events||[];
     for(let i=0;i<events.length;i+=100){
       const rows=events.slice(i,i+100).filter(e=>e?.id&&e?.date&&e?.type).map(e=>({id:e.id,user_id:user.id,date:e.date,type:e.type,payload:e}));
@@ -130,6 +144,18 @@ async function journalList(){
  .eq('user_id',user.id).order('entry_date',{ascending:false}).limit(45);
  if(error)throw error;return data||[];
 }
+// Чтение для отдельной резервной копии дневника; без записи в облако.
+async function journalExportAll(){
+ if(!client||!user)throw Error('Сначала войди в аккаунт Кристины');
+ const rows=[];const size=100;
+ for(let offset=0;offset<100000;offset+=size){
+  const {data,error}=await client.from('oge_journal_entries').select('entry_date,body,sentence_count,submitted_at,ai_feedback,updated_at').eq('user_id',user.id).order('entry_date',{ascending:true}).range(offset,offset+size-1);
+  if(error)throw error;
+  if(!Array.isArray(data))throw Error('Не удалось получить полный список дневника');
+  rows.push(...data);if(data.length<size)return rows;
+ }
+ throw Error('Превышен безопасный предел выгрузки дневника');
+}
 async function journalSave(text,submit=false){
  if(!client||!user)throw Error('Сначала войди в аккаунт Кристины');
  const {data,error}=await client.rpc('oge_save_diary',{p_body:text,p_submit:!!submit});
@@ -147,7 +173,7 @@ async function journalTelegramTest(){
  if(error)throw Error(data?.error||error.message||'Функция Telegram ещё не активирована');
  if(data?.error)throw Error(data.error);return data;
 }
-window.OGE_CLOUD={status,signIn,signOut,sync,init,createViewerCode,revokeViewers,claimStagedProgress,journalList,journalSave,journalReview,journalTelegramTest};
+window.OGE_CLOUD={status,signIn,signOut,sync,init,createViewerCode,revokeViewers,claimStagedProgress,journalList,journalExportAll,journalSave,journalReview,journalTelegramTest};
 // Из-за defer загрузка библиотеки завершается после app.js, где появляется bridge.
 init();
 })();
