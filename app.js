@@ -574,7 +574,8 @@ function render(focus=null){
  }
  if(focus){const el=document.querySelector(`[data-filter="${focus}"]`);if(el){el.focus({preventScroll:true});if(pos!==null)el.setSelectionRange(pos,pos)}}
 }
-function speak(text){if(!('speechSynthesis' in window)){notify('На этом устройстве недоступен синтез речи');return}try{speechSynthesis.cancel();let utter=new SpeechSynthesisUtterance(text);utter.lang='en-GB';utter.rate=.86;speechSynthesis.speak(utter)}catch(e){notify('Не удалось воспроизвести произношение')}}
+function exactDanielVoice(){return (window.speechSynthesis?.getVoices?.()||[]).find(v=>v.voiceURI==='com.apple.voice.compact.en-GB.Daniel')||null}
+function speak(text){if(!('speechSynthesis' in window)){notify('На этом устройстве недоступен синтез речи');return}const voice=exactDanielVoice();if(!voice){notify('Голос Daniel недоступен на этом устройстве.');return}try{speechSynthesis.cancel();let utter=new SpeechSynthesisUtterance(text);utter.lang='en-GB';utter.voice=voice;utter.rate=.86;speechSynthesis.speak(utter)}catch(e){notify('Не удалось воспроизвести произношение')}}
 function finishTest(){
   const missing=D.questions.filter(q=>!(q.id in state.diagnostic.answers));
   if(missing.length&&!confirm(`Не отвечено на ${missing.length} вопросов. Завершить тест с пропущенными ответами?`))return;
@@ -659,7 +660,7 @@ case'reading-word':{
  popup.classList.remove('hidden');popup.innerHTML=`<div class="reading-popup-content"><button data-act="reading-word-close" class="mini-btn reading-popup-close" aria-label="Закрыть карточку">×</button><h3>${esc(word.en)}</h3><p>${esc(word.ipa||'Произношение: нажми ▶')}</p><strong>${esc(word.ru)}</strong><div class="row wrap" style="margin-top:12px"><button class="btn btn-outline" data-act="reading-speak" data-text="${esc(word.en)}">▶ Послушать</button><button class="btn btn-primary" data-act="reading-word-status" data-id="${esc(word.id)}" data-status="hard">Добавить в повторение</button></div></div>`;break;
 }
 case'reading-word-close':{const pop=$('#reading-word-detail');if(pop)pop.classList.add('hidden');break}
-case'reading-speak':{if(!('speechSynthesis' in window)){notify('На этом устройстве аудио недоступно');break}try{speechSynthesis.cancel();let u=new SpeechSynthesisUtterance(el.dataset.text||'');u.lang='en-US';u.rate=.87;speechSynthesis.speak(u)}catch(e){notify('Не удалось произнести слово')}break}
+case'reading-speak':{if(!('speechSynthesis' in window)){notify('На этом устройстве аудио недоступно');break}const voice=exactDanielVoice();if(!voice){notify('Голос Daniel недоступен на этом устройстве.');break}try{speechSynthesis.cancel();let u=new SpeechSynthesisUtterance(el.dataset.text||'');u.lang='en-GB';u.voice=voice;u.rate=.87;speechSynthesis.speak(u)}catch(e){notify('Не удалось произнести слово')}break}
 case'reading-speak-stop':{if('speechSynthesis' in window)speechSynthesis.cancel();break}
 case'reading-word-status':{
  const status=el.dataset.status,previous=state.vocab[id];if(!['known','hard'].includes(status))break;
