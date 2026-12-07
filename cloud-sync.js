@@ -21,39 +21,49 @@ async function markVisit(){
   }catch(e){console.warn('Не удалось отметить посещение в облаке:',e?.message||e);return false}
 }
 
-function loadSdk(){return new Promise((resolve,reject)=>{
-  if(window.supabase?.createClient)return resolve();
-  const script=document.createElement('script');
-  script.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.58.0/dist/umd/supabase.min.js';
-  script.onload=()=>window.supabase?.createClient?resolve():reject(Error('Библиотека не загрузилась'));
-  script.onerror=()=>reject(Error('Не удалось загрузить библиотеку Supabase'));
-  document.head.appendChild(script);
-})}
-async function init(){if(!enabled){emit();return}
+let checkNumber=0;
+async function useSession(session){
+  const next=session?.user||null;
+  if(next&&user?.id===next.id)return;
+  const check=++checkNumber;
+  user=null;syncedAt='';verifiedDiagnosticAt='';viewerCode='';lastVisitSync=0;
+  if(!next){errorText='';emit();return}
   try{
-    await loadSdk();
-    client=window.supabase.createClient(c.url,c.publishableKey,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,storageKey:'oge-student-auth-2027'}});
-    client.auth.onAuthStateChange((_event,session)=>{
-      user=session?.user||null;emit();
-      // Не делаем запрос к Supabase прямо внутри callback onAuthStateChange.
-      if(user)setTimeout(sync,0);
-    });
-    const {data,error}=await client.auth.getSession();if(error)throw error;
-    user=data.session?.user||null;emit();if(user)await sync();
-  }catch(e){errorText=e.message||'Ошибка соединения';emit()}
+    // A connected device can only use the existing student's snapshot. Opening either
+    // public view, or verifying an unrelated mailbox, must never upload local data.
+    const {data,error}=await client.from('oge_student_state').select('snapshot->>studentId').eq('user_id',next.id).maybeSingle();
+    if(error)throw error;
+    if(data?.studentId!==window.OGE_CONFIG.student.id)throw Error('У этой почты нет сохранённого кабинета Кристины. Проверьте адрес аккаунта.');
+    if(check!==checkNumber)return;
+    user=next;errorText='';emit();schedule();
+  }catch(e){if(check===checkNumber){errorText=e.message||'Не удалось проверить устройство';emit()}}
 }
-async function signIn(email,password,register=false){
-  if(!client)throw Error('Облачное соединение не настроено');
-  if(!email||!password||password.length<8)throw Error('Укажи почту и пароль от 8 символов');
-  busy=true;emit();
+function init(){
+  if(!enabled||client)return;
   try{
-    const result=register?await client.auth.signUp({email,password}):await client.auth.signInWithPassword({email,password});
-    if(result.error)throw result.error;
-    if(result.data?.session){user=result.data.user;return 'Успешный вход. Синхронизация запущена.'}
-    return 'Если требуется подтверждение почты, проверь письмо и войди в кабинет.';
-  }finally{busy=false;emit();if(user)setTimeout(sync,0)}
+    client=window.supabase.createClient(c.url,c.publishableKey,{auth:{persistSession:true,autoRefreshToken:true,flowType:'pkce',detectSessionInUrl:true,storageKey:'oge-student-auth-2027'}});
+    client.auth.onAuthStateChange((_event,session)=>{setTimeout(()=>useSession(session),0)});
+  }catch(e){errorText=e.message||'Нет связи с облаком';emit()}
+  window.OGE_DEVICE_LINK.bind(client,false);
 }
-async function signOut(){if(!client)return;const {error}=await client.auth.signOut();if(error)throw error;user=null;syncedAt='';viewerCode='';lastVisitSync=0;emit()}
+async function resume(){
+  if(!client)return;
+  if(user){schedule();return}
+  try{
+    const {data,error}=await client.auth.getSession();
+    if(error)throw error;
+    if(data.session)await useSession(data.session);
+  }catch(e){errorText=e.message||'Нет связи с облаком';emit()}
+}
+async function currentSession(){
+  if(!client||!user)throw Error('Подключи устройство в настройках.');
+  const owner=user.id;
+  const {data,error}=await client.auth.getSession();
+  if(error)throw error;
+  if(data.session?.user.id!==owner||user?.id!==owner)throw Error('Сеанс устройства изменился.');
+  return data.session;
+}
+async function signOut(){if(!client)return;const {error}=await client.auth.signOut({scope:'local'});if(error)throw error;await useSession(null)}
 async function sync(){
   if(!client||!user||!bridge())return;
   if(busy){pending=true;return}
@@ -76,13 +86,11 @@ async function sync(){
         throw Error('Локальные данные требуют проверки совместимости');
       if(remote&&(remote.snapshot?.studentId!==studentId||remote.snapshot?.version!==1))
         throw Error('Облачная копия другой версии или другого ученика сохранена без изменений');
-      const snapshot=bridge().merge(local,remote?.snapshot);
+      if(!remote)throw Error('Существующая облачная копия недоступна. Ответы остаются в браузере.');
+      const snapshot=bridge().merge(local,remote.snapshot);
       const stamp=new Date(Math.max(Date.now(),(Date.parse(remote?.updated_at)||0)+1)).toISOString();
       const table=client.from('oge_student_state');
-      const query=remote?table.update({snapshot,updated_at:stamp}).eq('user_id',owner).eq('updated_at',remote.updated_at)
-        :table.insert({user_id:owner,snapshot,updated_at:stamp});
-      const write=await query.select('updated_at').maybeSingle();
-      if(!remote&&write.error?.code==='23505')continue;
+      const write=await table.update({snapshot,updated_at:stamp}).eq('user_id',owner).eq('updated_at',remote.updated_at).select('updated_at').maybeSingle();
       if(write.error)throw write.error;
       if(!write.data)continue;
       if(user?.id!==owner)throw Error('Аккаунт изменился во время сохранения');
@@ -93,14 +101,16 @@ async function sync(){
     if(!merged)throw Error('Другое устройство одновременно обновило данные. Повтори синхронизацию.');
     const events=bridge().read().events||[];
     for(let i=0;i<events.length;i+=100){
-      const rows=events.slice(i,i+100).filter(e=>e?.id&&e?.date&&e?.type).map(e=>({id:e.id,user_id:user.id,date:e.date,type:e.type,payload:e}));
+      if(user?.id!==owner)throw Error('Устройство отключено во время сохранения');
+      const rows=events.slice(i,i+100).filter(e=>e?.id&&e?.date&&e?.type).map(e=>({id:e.id,user_id:owner,date:e.date,type:e.type,payload:e}));
       if(!rows.length)continue;
       const {error}=await client.from('oge_report_events').upsert(rows,{onConflict:'id',ignoreDuplicates:true});
       if(error)throw error;
     }
     const {data:confirmed,error:confirmError}=await client.from('oge_student_state')
-      .select('snapshot,updated_at').eq('user_id',user.id).maybeSingle();
+      .select('snapshot,updated_at').eq('user_id',owner).maybeSingle();
     if(confirmError)throw confirmError;
+    if(user?.id!==owner)throw Error('Устройство отключено во время сохранения');
     if(!confirmed?.snapshot || confirmed.snapshot.studentId!==window.OGE_CONFIG.student.id)
       throw Error('Облачная запись не подтверждена');
     if(merged.diagnostic?.finishedAt && (confirmed.snapshot.diagnostic?.finishedAt!==merged.diagnostic.finishedAt || JSON.stringify(confirmed.snapshot.diagnostic?.result)!==JSON.stringify(merged.diagnostic.result)))
@@ -112,7 +122,9 @@ async function sync(){
 }
 function schedule(){if(!enabled||!user)return;clearTimeout(syncTimer);syncTimer=setTimeout(sync,1500)}
 window.addEventListener('oge-progress-saved',schedule);
-window.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')markVisit()});
+window.addEventListener('online',resume);
+window.addEventListener('pageshow',e=>{if(e.persisted)resume()});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')resume()});
 setInterval(()=>{if(document.visibilityState==='visible')markVisit()},20*60*1000);
 async function claimStagedProgress(code){
   if(!client||!user)throw Error('Сначала войди в свой аккаунт');
@@ -173,7 +185,6 @@ async function journalTelegramTest(){
  if(error)throw Error(data?.error||error.message||'Функция Telegram ещё не активирована');
  if(data?.error)throw Error(data.error);return data;
 }
-window.OGE_CLOUD={status,signIn,signOut,sync,init,createViewerCode,revokeViewers,claimStagedProgress,journalList,journalExportAll,journalSave,journalReview,journalTelegramTest};
-// Из-за defer загрузка библиотеки завершается после app.js, где появляется bridge.
+window.OGE_CLOUD={status,currentSession,signOut,sync,init,createViewerCode,revokeViewers,claimStagedProgress,journalList,journalExportAll,journalSave,journalReview,journalTelegramTest};
 init();
 })();
