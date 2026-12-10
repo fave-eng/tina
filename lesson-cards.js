@@ -9,13 +9,14 @@
   function getDeck(w,p){
     const prefix='deck-own:'+w+':'+p+':';
     const own=Object.entries(bridge().read().course2027||{}).filter(([k,r])=>k.startsWith(prefix)&&Array.isArray(r?.value)&&r.value.length===3&&r.value.every(s=>typeof s==='string')).sort(([a],[b])=>a.localeCompare(b));
-    return [...dataset.words(w,p),...own.map(([id,r])=>[...r.value,id.slice(prefix.length)])];
+    const extra=w===8&&p===1?[...dataset.stateGroups.flatMap(group=>group[1]),dataset.stative.find(card=>card[0]==='think')].map(([en,ru,ex])=>{const pair=dataset.doubleMeanings.find(row=>row[0]===en);return [en,ru,pair?pair[1]+' '+pair[3]:ex,'state-'+en]}):[];
+    return [...dataset.words(w,p),...extra,...own.map(([id,r])=>[...r.value,id.slice(prefix.length)])];
   }
   function page(w,p){
     if(!Number.isInteger(w)||w<8||w>28)w=window.OGE_COURSE_SCHEDULE.current();
     p=Number(p===1);const cards=getDeck(w,p);
     const stored=state('deck-pos:'+w+':'+p)||{},n=stored.id?Math.max(0,cards.findIndex(x=>x[3]===stored.id)):Number.isInteger(stored.n)&&stored.n>=0&&stored.n<cards.length?stored.n:0;
-    return '<section class="flash-area" data-deck="'+w+'" data-part="'+p+'" data-card="'+n+'"><a href="#/курс-неделя?week='+w+'">← Домашние задания недели</a><h1>'+esc(w===8&&!p?'Глаголы состояния':window.OGE_WORKSHOPS[w-8][0])+'</h1><p>Карточки после '+(p+1)+'-го урока. Вспомни перевод, переверни карточку и произнеси пример.</p><div class="row wrap"><label>Неделя <select data-deck-week>'+window.OGE_WORKSHOPS.map((t,i)=>'<option value="'+(i+8)+'" '+(w===i+8?'selected':'')+'>'+esc(t[0])+'</option>').join('')+'</select></label><label>Набор <select data-deck-part><option value="0">После урока 1</option><option value="1" '+(p?'selected':'')+'>После урока 2</option></select></label></div><div data-deck-body>'+face(w,p,n,false,!!stored.reverse)+'</div><details><summary>Добавить свою карточку</summary><form data-new-card><label>Слово или выражение <input name="en" class="field" required maxlength="100"></label><label>Перевод <input name="ru" class="field" required maxlength="180"></label><label>Свой пример на английском <input name="example" class="field" maxlength="250"></label><button class="btn btn-primary" type="submit">Добавить в этот набор</button><p role="status"></p></form></details></section>';
+    return '<section class="flash-area" data-deck="'+w+'" data-part="'+p+'" data-card="'+n+'"><a href="#/курс-неделя?week='+w+'">← Домашние задания недели</a><h1>'+esc(w===8?(p?'Глаголы состояния и слова встречи':'Глаголы состояния'):window.OGE_WORKSHOPS[w-8][0])+'</h1><p>Карточки после '+(p+1)+'-го урока. Вспомни перевод, переверни карточку и произнеси пример.</p><div class="row wrap"><label>Неделя <select data-deck-week>'+window.OGE_WORKSHOPS.map((t,i)=>'<option value="'+(i+8)+'" '+(w===i+8?'selected':'')+'>'+esc(t[0])+'</option>').join('')+'</select></label><label>Набор <select data-deck-part><option value="0">После урока 1</option><option value="1" '+(p?'selected':'')+'>После урока 2</option></select></label></div>'+(w===8&&p===1?'<button class="btn btn-outline" data-deck-action="states">К глаголам состояния</button>':'')+'<div data-deck-body>'+face(w,p,n,false,!!stored.reverse)+'</div><details><summary>Добавить свою карточку</summary><form data-new-card><label>Слово или выражение <input name="en" class="field" required maxlength="100"></label><label>Перевод <input name="ru" class="field" required maxlength="180"></label><label>Свой пример на английском <input name="example" class="field" maxlength="250"></label><button class="btn btn-primary" type="submit">Добавить в этот набор</button><p role="status"></p></form></details></section>';
   }
   function face(w,p,n,open,reverse){
     const cards=getDeck(w,p),[en,ru,example]=cards[n],records=bridge().read().course2027||{},s=records[key(w,p,n,cards)]?.value,due=cards.filter((_,i)=>(records[key(w,p,i,cards)]?.value?.due||0)<=Date.now()).length;
@@ -47,7 +48,8 @@
     const btn=e.target.closest('[data-deck-action]');if(!btn)return;const root=btn.closest('[data-deck]'),a=btn.dataset.deckAction,w=+root.dataset.deck,p=+root.dataset.part;
     let n=+root.dataset.card,reverse=!!state('deck-pos:'+w+':'+p)?.reverse,open=false;
     const cards=getDeck(w,p),old=state(key(w,p,n,cards))||{},now=Date.now();let msg='';
-    if(a==='flip')open=btn.getAttribute('aria-expanded')!=='true';
+    if(a==='states'){n=cards.findIndex(card=>card[3]==='state-like')}
+    else if(a==='flip')open=btn.getAttribute('aria-expanded')!=='true';
     else if(a==='reverse')reverse=!reverse;
     else if(a==='test'){
       const input=root.querySelector('[data-card-dictation]'),answer=input.value;if(!answer.trim())return;

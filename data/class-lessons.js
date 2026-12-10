@@ -78,7 +78,30 @@
     [["The chairs ___ before the test yesterday.", "were counted", "was counted", "Множественное число и пассив в прошедшем времени."], ["The test was easier ___ I expected.", "than", "then", "Than вводит второй элемент сравнения, then означает «затем»."]],
     [["Since September I ___ much more confident.", "have become", "become yesterday", "Период продолжается до настоящего, нужна форма have + V3."], ["Last term I ___ my first full mock exam.", "took", "have taken", "Last term — завершённый период."]]
   ];
+  const stateGroups = [
+    ['Чувства и эмоции', [
+      ['like','нравиться','I like quiet mornings.'],['love','любить','We love live music.'],['hate','ненавидеть','I hate wasting time.'],['prefer','предпочитать','Mia prefers tea to coffee.'],['want','хотеть','I want to try again.'],['need','нуждаться','This plant needs water.']
+    ]],
+    ['Мысли и знания', [
+      ['know','знать','He knows the way.'],['understand','понимать','I understand your question.'],['believe','верить','She believes his story.'],['remember','помнить','I remember my first concert.'],['forget','забывать','I often forget his name.'],['mean','означать','What does this sign mean?']
+    ]],
+    ['Восприятие и вид', [
+      ['see','видеть','I can see the board.'],['hear','слышать','Can you hear the bell?'],['seem','казаться','The rules seem clear.'],['look','выглядеть','You look tired.'],['sound','звучать','That sounds interesting.'],['smell','пахнуть','The bread smells wonderful.'],['taste','иметь вкус','This soup tastes sweet.']
+    ]],
+    ['Владение и бытие', [
+      ['have','иметь','Our school has a garden.'],['own','владеть','Her parents own the café.'],['belong to','принадлежать','This notebook belongs to Sam.'],['be','быть','She is usually patient.'],['cost','стоить','A ticket costs five pounds.']
+    ]]
+  ];
+  const doubleMeanings = [
+    ['think','I think this is fair.','Я так считаю.','I am thinking about the exam.','Я сейчас обдумываю экзамен.'],
+    ['have','I have a bike.','Я владею велосипедом.','We are having lunch.','Мы сейчас обедаем.'],
+    ['look','You look worried.','Так ты выглядишь.','I am looking at the map.','Я рассматриваю карту.'],
+    ['taste','The soup tastes good.','Это характеристика вкуса.','The chef is tasting the soup.','Повар пробует суп.'],
+    ['smell','The flowers smell sweet.','Это их запах.','She is smelling the flowers.','Она намеренно нюхает цветы.'],
+    ['see','I can see the board.','Доска у меня в поле зрения.','I am seeing the doctor tomorrow.','Я договорилась о встрече.'],
+    ['be','He is usually polite.','Это обычное качество.','He is being rude today.','Сейчас он так себя ведёт.']
+  ];
   const decks=rows.map(row=>row.split(';').map(word=>word.split('|')));
   function words(i,part){const all=decks[i-8];return i===8?(part===0?stative:all):[...all.slice(part*3,part*3+3)];}
-  window.OGE_CLASS_DATA={lessons,words,stative,contrast,readingWeeks:{9:2027,14:2024,20:2026,24:2025}};
+  window.OGE_CLASS_DATA={lessons,words,stative,stateGroups,doubleMeanings,contrast,readingWeeks:{9:2027,14:2024,20:2026,24:2025}};
 })();

@@ -6,7 +6,9 @@
   const norm=s=>s.trim().toLowerCase().replace(/[’‘]/g,"'").replace(/[,.!?]/g,'').replace(/\s+/g,' ');
   const date=d=>new Intl.DateTimeFormat('ru',{day:'numeric',month:'long',timeZone:'UTC'}).format(d);
   const lessonURL=(w,p,s=0)=>'?week='+w+'&lesson='+(p+1)+'&step='+s;
-  let week,part,stage,book,units,record,prefix;
+  let week,part,stage,book,units,record,prefix,workshop,archive;
+  const progress=window.OGE_TEACHER_PROGRESS;
+  const murphy=window.OGE_STATIVE_WORKSHOP;
   const options=(correct,values,shift)=>{const a=[...new Set([correct,...values])];const k=(shift%Math.max(1,a.length-1))+1;return a.slice(k).concat(a.slice(0,k))};
   const text=(q,a,why)=>({q,a,why});
   const pick=(q,a,opts,why)=>({q,a,opts,why});
@@ -73,7 +75,7 @@
     return '<details><summary>Полная устная репетиция ФИПИ · три задания</summary><h3>1 · Чтение вслух</h3><p>Подготовка 1,5 минуты. Чтение до 2 минут.</p><blockquote lang="en">'+passage+'</blockquote><h3>2 · Телефонный опрос</h3><p>Включайте вопросы по очереди. Дайте до 40 секунд на каждый ответ.</p>'+exam.survey.map((q,n)=>examPlayer('oral',n,'Реплика '+(n+1))+'<details><summary>Текст вопроса '+(n+1)+'</summary>'+esc(q)+'</details>').join('')+'<h3>3 · Монолог о школе</h3><p>Подготовка 1,5 минуты. Говорите до 2 минут, ориентир 10–12 предложений.</p><ul lang="en"><li>what your typical school day is like</li><li>what your favourite subject is, and why</li><li>what you like most about your school</li><li>what your attitude to your school life is</li></ul>'+source(2027,'устная часть, с. 4–5 и скрипт опроса')+'</details>';
   }
   const pack = (w,k) => window.OGE_DECEMBER_STUDIO[(w-8)*2+k];
-  const title = (w,k) => pack(w,k)?.title || data.lessons[w-8][k?4:0];
+  const title = (w,k) => w===8&&k===1?murphy.title:(pack(w,k)?.title || data.lessons[w-8][k?4:0]);
   const when = w => {
     const start=Date.UTC(2026,11,7+(w-8)*7);
     const end=Math.min(start+6*86400000,Date.UTC(2027,4,1));
@@ -81,7 +83,7 @@
   };
   function weekCards(w) {
     return '<article class="plan-week" id="week-'+w+'"><header><span>'+when(w)+'</span><h3 lang="en">'+esc(window.OGE_WORKSHOPS[w-8][0])+'</h3></header><div class="meeting-pair">'+[0,1].map(k=>
-      '<a class="meeting-card part-'+k+'" href="'+lessonURL(w,k)+'"><small>Урок '+(k+1)+' · 60 мин</small><strong>'+esc(title(w,k))+'</strong><span>'+(k?'Лексика и говорение':'Грамматика и экзамен')+' <b aria-hidden="true">↗</b></span></a>').join('')+'</div></article>';
+      '<div class="meeting-entry"><a class="meeting-card part-'+k+'" href="'+lessonURL(w,k)+'"><small>Урок '+(k+1)+' · 60 мин</small><strong>'+esc(title(w,k))+'</strong><span>'+(k?'Лексика и говорение':'Грамматика и экзамен')+' <b aria-hidden="true">↗</b></span></a>'+progress.mark(w,k)+'</div>').join('')+'</div></article>';
   }
   function overview(selected) {
     const months=new Map();
@@ -94,9 +96,9 @@
     document.getElementById('student-view').href='./#/курс-неделя?week='+w;
     sel.value=String(selected||'all');
     nav.innerHTML='<header class="plan-cover"><div class="plan-meta">ОГЭ по английскому · 2026 / 27</div><h1>'+(selected?'Два урока недели':'План всех уроков')+'</h1><p>'+(selected?when(w):'7 декабря — 1 мая · 21 неделя · 42 встречи по 60 минут')+'</p></header>';
-    root.innerHTML=selected?weekCards(w)+'<p class="room-actions"><a href="teacher.html">Открыть весь план →</a></p>':
+    root.innerHTML=progress.panel()+(selected?weekCards(w)+'<p class="room-actions"><a href="teacher.html">Открыть весь план →</a></p>':
       '<nav class="month-links" aria-label="Месяцы">'+Array.from(months,([k,weeks])=>'<a href="#month-'+weeks[0]+'">'+esc(k.split(' ')[0])+'</a>').join('')+'</nav>'+
-      Array.from(months,([k,weeks])=>'<section class="plan-month" id="month-'+weeks[0]+'"><h2>'+esc(k)+'</h2>'+weeks.map(weekCards).join('')+'</section>').join('');
+      Array.from(months,([k,weeks])=>'<section class="plan-month" id="month-'+weeks[0]+'"><h2>'+esc(k)+'</h2>'+weeks.map(weekCards).join('')+'</section>').join(''));
   }
   function studioGuide(d){
     return '<section class="source-studio"><p class="time-note">Цель встречи</p><h3>'+esc(d.goal)+'</h3><p class="book-line"><b>Macmillan A2</b> · '+esc(d.book)+' · Teacher’s Book, с. '+esc(d.pages)+'</p><h3>Ситуация урока</h3><p>'+esc(d.scene)+'</p><div class="board-models">'+d.board.map(([label,model,why])=>'<div><small>'+esc(label)+'</small><strong lang="en">'+esc(model)+'</strong><p>'+esc(why)+'</p></div>').join('')+'</div><details><summary>Как провести этот разбор</summary><p>'+esc(d.coach)+'</p><p><b>К концу урока.</b> '+esc(d.exit)+'</p></details><p><b>Экзаменационная опора.</b> '+esc(d.exam)+'</p></section>';
@@ -143,23 +145,45 @@
     const p=new URLSearchParams(location.search), num=Number(p.get('week'));week=Number.isInteger(num)&&num>=8&&num<=28?num:course.current();
     if(!['1','2'].includes(p.get('lesson'))){overview(num>=8&&num<=28&&Number.isInteger(num)?num:null);return}
     part=Number(p.get('lesson')==='2');book=course.build(week);
-    prefix='oge-teacher-workbook-v1:w'+week+':'+part;record=loadRecord();units=build();
+    archive=week===8&&part===1&&p.get('edition')==='club';
+    workshop=week===8&&part===1&&!archive;
+    prefix='oge-teacher-workbook-v1:w'+week+':'+part+(workshop?':stative':'');record=loadRecord();units=workshop?murphy.build({text,pick,oral,section,examPlayer}):build();
     const d=pack(week,part);
-    if(d){const unit=units[d.stage-1];unit.lead+='<aside class="book-line"><b>Практика по теме Macmillan A2.</b> '+esc(d.task)+'</aside>';unit.items.push(...d.items.map(args=>text(...args)))}
+    if(d&&!workshop){const unit=units[d.stage-1];unit.lead+='<aside class="book-line"><b>Практика по теме Macmillan A2.</b> '+esc(d.task)+'</aside>';unit.items.push(...d.items.map(args=>text(...args)))}
+    const extra=murphy.extraPractice[(week-8)*2+part];
+    if(extra&&d){
+      const [reference,prompt,answer,why]=extra,unit=units[d.stage-1];
+      unit.items.push(text('Murphy · '+prompt,answer,why));
+      unit.lead+='<p><b>Дополнительная задача на перенос.</b> '+esc(reference)+'</p>';
+    }
     stage=Math.min(units.length,Math.max(0,Number.parseInt(p.get('step'),10)||0));sel.value=week;
     document.getElementById('student-view').href='./#/курс-неделя?week='+week;
-    nav.innerHTML='<a class="week-back" href="?week='+week+'">← Оба урока недели</a><div class="lesson-tabs">'+['Грамматика и экзамен','Лексика и говорение'].map((n,k)=>'<a '+(part===k?'aria-current="page"':'')+' href="'+lessonURL(week,k)+'">'+'Урок '+(k+1)+' · '+esc(title(week,k))+'</a>').join('')+'</div><div class="lesson-hero"><p>'+esc(book.t[0])+' · 60 минут</p><h1>'+esc(title(week,part))+'</h1><p>'+units.length+' заданий · объяснение, практика и обратная связь</p></div><nav class="exercise-nav" aria-label="Этапы урока">'+['Разбор',...units.map(u=>u.name)].map((n,k)=>'<button '+(k===stage?'aria-current="step"':'')+' data-stage="'+k+'">'+(k?k+'. ':'')+esc(n)+'</button>').join('')+'</nav>';
+    nav.innerHTML='<a class="week-back" href="?week='+week+'">← Оба урока недели</a><div class="lesson-tabs">'+['Грамматика и экзамен','Лексика и говорение'].map((n,k)=>'<a '+(part===k?'aria-current="page"':'')+' href="'+lessonURL(week,k)+'">'+'Урок '+(k+1)+' · '+esc(title(week,k))+'</a>').join('')+'</div><div class="lesson-hero"><p>'+esc(book.t[0])+' · 60 минут</p><h1>'+esc(archive?pack(week,part).title:title(week,part))+'</h1><p>'+units.length+' заданий · объяснение, практика и обратная связь</p></div><nav class="exercise-nav" aria-label="Этапы урока">'+['Разбор',...units.map(u=>u.name)].map((n,k)=>'<button '+(k===stage?'aria-current="step"':'')+' data-stage="'+k+'">'+(k?k+'. ':'')+esc(n)+'</button>').join('')+'</nav>';
+    nav.insertAdjacentHTML('beforeend',progress.mark(week,part));
     const u=units[stage-1];
     const outline='<details class="lesson-sheet lesson-outline"><summary>Весь урок по минутам · 60 мин</summary><ol><li><button data-stage="0">Разбор и примеры</button><span>12 мин</span></li>'+units.map((u,n)=>'<li><button data-stage="'+(n+1)+'">'+esc(u.name)+'</button><span>'+u.minutes+' мин</span></li>').join('')+'</ol></details>';
-    root.innerHTML=(stage?'<article class="lesson-sheet"><p class="time-note">Задание '+stage+' из '+units.length+' · '+u.minutes+' мин</p><h2>'+esc(u.name)+'</h2><p>'+esc(u.instruction)+'</p>'+u.lead+u.items.map(item).join('')+(u.items.some(q=>q.a)?'<details><summary>Ключи и пояснения преподавателю</summary>'+u.items.filter(q=>q.a).map(q=>'<p><b>'+esc(q.a.split('|').join(' / '))+'</b> · '+esc(q.why)+'</p>').join('')+'</details>':'')+'</article>':intro()+outline)+
+    root.innerHTML=(stage?'<article class="lesson-sheet"><p class="time-note">Задание '+stage+' из '+units.length+' · '+u.minutes+' мин</p><h2>'+esc(u.name)+'</h2><p>'+esc(u.instruction)+'</p>'+u.lead+u.items.map(item).join('')+(u.items.some(q=>q.a)?'<details><summary>Ключи и пояснения преподавателю</summary>'+u.items.filter(q=>q.a).map(q=>'<p><b>'+esc(q.a.split('|').join(' / '))+'</b> · '+esc(q.why)+'</p>').join('')+'</details>':'')+'</article>':(workshop?murphy.intro():intro()+murphy.sources(week,part))+outline)+
       '<div class="room-actions">'+(stage?'<button data-stage="'+(stage-1)+'">← Назад</button>':'<span></span>')+(stage<units.length?'<button class="room-primary" data-stage="'+(stage+1)+'">'+(stage?'Следующее задание':'Начать практику')+' →</button>':((part===0||week<28)?'<a class="room-primary" href="'+lessonURL(part===0?week:week+1,part===0?1:0)+'">Следующий урок →</a>':'<a href="teacher.html">К плану курса</a>'))+'</div>'+(stage===units.length?'<p><a href="./#/курс-неделя?week='+week+'">Домашняя работа этой недели</a></p>':'')+'<p role="status" id="room-status"></p>'+(stage?'<details class="lesson-sheet"><summary>Таймер упражнения</summary>'+window.OGE_COURSE_TIMER.page()+'</details>':'');
+    if(workshop||archive)root.insertAdjacentHTML('beforeend','<p><a href="'+lessonURL(8,1)+(archive?'':'&edition=club')+'">'+(archive?'Вернуться к уроку о глаголах состояния':'Предыдущий сценарий «После школы» и сохранённые ответы')+'</a></p>');
   }
-  function go(w,p,s){window.OGE_DANIEL.stop();history.pushState(null,'',lessonURL(w,p,s));render();root.scrollIntoView({block:'start'})}
+  function go(w,p,s){window.OGE_DANIEL.stop();history.pushState(null,'',lessonURL(w,p,s)+(archive?'&edition=club':''));render();root.scrollIntoView({block:'start'})}
   sel.add(new Option('Весь курс','all'));
   for(const [n,t] of window.OGE_WORKSHOPS.entries()){const d=Date.UTC(2026,11,7+7*n);sel.add(new Option(date(d)+' – '+date(Math.min(d+6*86400000,Date.UTC(2027,4,1)))+' · '+t[0],n+8))}
   sel.addEventListener('change',()=>{window.OGE_DANIEL.stop();history.pushState(null,'',sel.value==='all'?'teacher.html':'?week='+sel.value);render();window.scrollTo(0,0)});window.addEventListener('popstate',render);
+  window.addEventListener('storage',event=>{
+    if(event.key!==null&&!event.key.startsWith(progress.prefix))return;
+    const panel=root.querySelector('.teacher-progress');if(panel)panel.outerHTML=progress.panel();
+    document.querySelectorAll('[data-held-week]').forEach(box=>{box.checked=progress.held(+box.dataset.heldWeek,+box.dataset.heldPart)});
+  });
   let bookAudioUrl='';
   document.addEventListener('change',e=>{
+    const box=e.target;
+    if(box.matches('[data-held-week]')){
+      try{progress.set(+box.dataset.heldWeek,+box.dataset.heldPart,box.checked);
+        const panel=root.querySelector('.teacher-progress');if(panel)panel.outerHTML=progress.panel();
+      }catch{box.checked=!box.checked;window.alert('Не удалось сохранить отметку в этом браузере.')}
+      return;
+    }
     if(!e.target.matches('[data-book-recording]')||!e.target.files[0])return;
     if(bookAudioUrl)URL.revokeObjectURL(bookAudioUrl);
     bookAudioUrl=URL.createObjectURL(e.target.files[0]);const player=root.querySelector('[data-book-audio]');player.src=bookAudioUrl;player.hidden=false;
