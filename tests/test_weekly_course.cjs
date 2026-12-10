@@ -5,7 +5,7 @@ global.window=global;
 global.document={addEventListener(){}};
 global.addEventListener=()=>{};
 global.OGE_STATE_BRIDGE={read:()=>({})};
-for(const file of ['data/program','data/diagnostic','data/lessons','data/expanded-content','data/personalized-study','data/email35-prompts','course-topics','course-schedule','course-december','course-2027','course-timer','course-map'])require('../'+file+'.js');
+for(const file of ['daniel','data/program','data/diagnostic','data/lessons','data/expanded-content','data/personalized-study','data/email35-prompts','course-topics','course-schedule','course-december','course-2027','course-timer','course-map'])require('../'+file+'.js');
 let total=0;
 const topics=new Set(OGE_PROGRAM.grammarGroups.flatMap(g=>g.topics.map(t=>t.id)));
 const codes=new Set(OGE_CODIFIER_MAP.entries.map(row=>row[0]));
@@ -20,7 +20,8 @@ for(let i=8;i<=28;i++){
  assert.equal(keys.size,b.items.length);
  assert.equal((html.match(/id="work-part-[0-3]"/g)||[]).length,4);
  assert.ok(html.includes('#/письмо?week='+(i+1)));
- assert.ok(fs.statSync('assets/course-audio/w'+i+'.m4a').size>10000);
+ assert.ok(html.includes(OGE_DANIEL.control(b.listen.text)));
+ assert.ok(!html.includes('assets/course-audio/'));
  assert.ok(b.words.length>=6&&b.listening.length===3&&b.inquiry.length===3&&b.hw.length>=4);
  for(const q of b.items){
    assert.ok(q.answer&&q.question&&q.explain);

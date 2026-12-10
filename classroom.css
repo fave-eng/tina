@@ -28,3 +28,23 @@
 .flash-area .flash-face{display:block;width:100%;background:#edf4ee;color:#183d30;border:1px solid #c3d6c7;border-radius:12px;padding:24px;font-size:1.25rem;cursor:pointer}
 .flash-area .flash-face small{display:block;font:400 .85rem system-ui;margin-top:10px}.flash-area button{margin:3px}.lesson-room .time-note{color:#516759;font-size:.9rem}.lesson-room [hidden]{display:none}
 @media(max-width:550px){.room-head{gap:12px}.room-head .site-views,.week-picker select{width:100%}.site-views a{flex:1}.lesson-tabs a{flex:1;text-align:center}.room-head .room-brand{font-size:15px}.lesson-room main{padding-top:12px}}
+.room-toolbar{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin:18px 0}
+.room-toolbar>a,.week-back{font-weight:700;text-underline-offset:4px}.room-toolbar .week-picker{margin:0}
+.plan-cover,.lesson-hero{color:#f7f5e9;background:#173e37;border:0;border-radius:18px;padding:clamp(24px,5vw,52px)}
+.plan-cover h1,.lesson-hero h1{font:500 clamp(34px,6vw,62px)/1.08 Georgia,serif;letter-spacing:-.035em;margin:12px 0;color:inherit}
+.plan-cover p,.lesson-hero p{color:#d5e9dc}.plan-meta{color:#f4ce8a;font-weight:700}
+.month-links{display:flex;gap:8px;flex-wrap:wrap;margin:22px 0}.month-links a{border:1px solid #93aa99;border-radius:24px;padding:6px 16px;text-decoration:none;text-transform:capitalize}
+.plan-month{scroll-margin-top:12px}.plan-month h2{font:500 clamp(27px,4vw,38px)/1.2 Georgia,serif;text-transform:capitalize;margin:32px 0 15px}
+.plan-week{background:#fffefa;border:1px solid #d1d8ce;border-radius:14px;padding:clamp(15px,3vw,24px);display:grid;grid-template-columns:minmax(140px,1fr) minmax(0,3fr);gap:16px;margin:10px 0}
+.plan-week header>span,.meeting-card small,.board-models small{font-size:.84rem;font-weight:700}.plan-week header>span{color:#51665a}
+.plan-week h3{font:600 22px/1.2 Georgia,serif;margin:8px 0}.meeting-pair,.board-models{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.meeting-card{display:flex;flex-direction:column;gap:9px;padding:15px 18px;background:#e7f0e8;border-radius:10px;text-decoration:none;border-top:3px solid #558369}
+.meeting-card.part-1{background:#faefda;border-color:#b07f36;color:#63471b}.meeting-card strong{line-height:1.25;font-size:1.07rem}.meeting-card span{font-size:.84rem;margin-top:auto;display:flex;justify-content:space-between;align-items:center}.meeting-card:hover{box-shadow:inset 0 0 0 1px currentColor}
+.lesson-tabs{margin-top:10px;align-items:stretch}.lesson-tabs a{flex:1;line-height:1.35;display:flex;align-items:center}
+.board-models{grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr))}.board-models>div{background:#f0f4ef;border-radius:10px;padding:14px}.board-models small,.board-models strong{display:block}.board-models strong{margin:.5em 0;font:600 19px/1.35 Georgia,serif}.board-models p{font-size:.92rem;margin:0}
+.source-studio{border-bottom:1px solid #cfdbd2;margin:0 0 24px;padding-bottom:14px}.lesson-room .book-line{padding:12px 15px;border-left:3px solid #b98b45;background:#fbf1df}
+.daniel-control{display:inline-flex;align-items:center;flex-wrap:wrap;gap:5px;max-width:100%;margin:.4rem 0}.daniel-control small:not(:empty){flex-basis:100%}.lesson-room .room-actions a.room-primary{color:#fff}
+@media(max-width:680px){.plan-week{grid-template-columns:1fr}.room-toolbar,.week-picker{align-items:stretch}.lesson-tabs{flex-direction:column}.plan-month h2{margin-top:24px}}
+@media(max-width:420px){.meeting-pair{grid-template-columns:1fr}.meeting-card{gap:5px}.room-toolbar .week-picker select{width:100%}}
+
+.lesson-outline ol{padding:0;list-style:none}.lesson-outline li{display:flex;align-items:baseline;justify-content:space-between;gap:10px;border-top:1px solid #d8dfd6;padding:6px 0}.lesson-outline li button{border:0;padding:5px 0;text-align:left;text-decoration:underline;text-underline-offset:3px}.lesson-outline li span{white-space:nowrap;color:#4f6355}

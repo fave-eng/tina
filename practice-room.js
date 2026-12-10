@@ -53,7 +53,8 @@
       const choices=[...opts];choices.splice((n+1)%(opts.length+1),0,answer);
       input='<select aria-label="Ответ '+(n+1)+'" class="select" data-pr-input="'+n+'"><option value="">Выбери ответ</option>'+choices.map(x=>'<option '+(x===v.answer?'selected':'')+'>'+E(x)+'</option>').join('')+'</select>';
     }else input='<input aria-label="Ответ '+(n+1)+'" class="field" data-pr-input="'+n+'" value="'+E(v.answer)+'" autocomplete="off">';
-    const sound=active.id==='numbers'||active.id==='spelling'?'<audio controls preload="none" src="assets/practice/s'+(n+(active.id==='numbers'?5:0))+'.m4a"></audio>':active.id==='audio'?'<audio controls preload="none" src="assets/exam-2027/written'+(n+1)+'.m4a"></audio>':'';
+    const recording=(active.id==='numbers'?['The class starts at a quarter past nine.','The ticket costs thirteen pounds.','The festival begins on the twenty-first of March.','The building opened in nineteen eighty-four.','There are thirty students.']:['Wednesday','environment','necessary','accommodation','February'])[n];
+    const sound=['numbers','spelling'].includes(active.id)?window.OGE_DANIEL.control(recording)+'<details><summary>Текст для диктовки с преподавателем</summary><p lang="en">'+E(recording)+'</p></details>':active.id==='audio'?window.OGE_DANIEL.control(window.OGE_CLASS_EXAM.spokenTexts[n])+'<details><summary>Оригинальная запись ФИПИ</summary><audio controls preload="none" src="assets/exam-2027/written'+(n+1)+'.m4a"></audio></details>':'';
     return '<div class="task-box" data-pr-box="'+n+'"><strong>'+(active.year?n+13:n+1)+'. '+E(q)+'</strong>'+sound+'<div>'+input+' <button class="btn btn-outline btn-sm" data-pr-check="'+n+'">Проверить</button></div><p role="status">'+(v.checked?(v.correct?'Верно. ':'Пока неверно. ')+E(why):'')+'</p></div>';
   }
   function page(route,yr,set){
